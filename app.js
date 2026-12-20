@@ -163,7 +163,7 @@ function render(jump) {
   $('strong').innerHTML = A.strong.slice(0, 4).map(i => it(i)).join('') || '<p class="mut">這次沒有明顯落在參考範圍內的項目，先從右邊第一項開始改。</p>';
   $('weak').innerHTML = A.weak.slice(0, 5).map(i => it(i, 1)).join('') || '<p class="mut">沒有明顯缺點，可以拍更快、更接近比賽的動作再看看。</p>';
   $('tb').innerHTML = A.items.map(i => `<tr><td>${i.name}</td><td class="n">${E.fmt(i)}</td><td class="n">${E.fmtRange(i)}</td><td><span class="tag ${i.status}" style="margin:0">${ST[i.status]}</span>${i.reason ? `<br><span class="sm mut">${i.reason}</span>` : ''}</td><td>${i.status === 'na' ? '—' : CONF[i.conf]}</td></tr>`).join('');
-  drawChain(); renderPlan(); keyShots(jump);
+  drawPro(); drawChain(); renderPlan(); keyShots(jump);
 }
 const rep = () => S.res && S.res.reps.find(r => r.no === S.rep);
 let keyGen = 0;
@@ -213,6 +213,22 @@ function drawChain() {
   $('chNote').innerHTML = `<span>怎麼看這張圖：線越高，那個部位動得越快。圓點從 1 到 ${r.chain.length} 應該一個比一個靠右。</span><span class="lg"><span style="color:var(--ac)">● 綠點：最快的瞬間</span>${X.rows.some(q => q.st === 'bad') ? '<span style="color:var(--bad)">● 紅點：太早出去</span>' : ''}<span>┊ 虛線：${hit}（推估）</span><span>｜紅線：影片現在停的位置，點圖可以跳過去</span></span>`;
   $('chTxt').innerHTML = X.rows.map((q, k) => `<div class="cr"><b>${k + 1}．${q.name}</b><span class="w">${q.when}</span><span><span class="tag ${q.st}">${q.tag}</span> ${esc(q.say)}<span class="mut sm" style="display:block">${esc(q.what)}</span></span></div>`).join('') + (X.coarse ? `<p class="mut sm">${X.coarse}</p>` : '');
 }
+function drawPro() {
+  const Q = MotionProfile(E, S.res, S.res.results[S.cur].action, S.sport), el = $('proBody');
+  if (Q.few) return el.innerHTML = `<p style="margin-top:10px">${esc(Q.name)}只有 ${Q.n} 球可以用，至少要 3 球才看得出類型，5 球以上比較準。請拍多一點，或把「分析範圍」改成整支影片。</p>`;
+  const C = 240, cy = 205, Rr = 140, at = (i, v) => { const a = (i * 60 - 90) * Math.PI / 180; return [C + Rr * v / 100 * Math.cos(a), cy + Rr * v / 100 * Math.sin(a)]; }, poly = f => Q.ax.map((_, i) => at(i, f(i)).map(q => q.toFixed(1)).join()).join(' ');
+  let h = [25, 50, 75, 100].map(v => `<polygon points="${poly(() => v)}" fill="none" stroke="#d9dfdc"/>`).join('') + Q.ax.map((_, i) => { const [a, b] = at(i, 100); return `<line x1="${C}" y1="${cy}" x2="${a}" y2="${b}" stroke="#d9dfdc"/>`; }).join('');
+  h += `<polygon points="${poly(i => Q.ax[i].score ?? 0)}" fill="#0b6b4f" fill-opacity=".18" stroke="#0b6b4f" stroke-width="2.5" stroke-linejoin="round"/><polygon points="${poly(() => 70)}" fill="none" stroke="#b3341f" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  Q.ax.forEach((a, i) => { const [px, py] = at(i, a.score ?? 0), [tx, ty] = at(i, 113), an = i === 0 || i === 3 ? 'middle' : i < 3 ? 'start' : 'end', dx = an === 'middle' ? 0 : an === 'start' ? -18 : 18; if (a.score !== undefined) h += `<circle cx="${px}" cy="${py}" r="5" fill="#0b6b4f" stroke="#fff" stroke-width="2"><title>${a.name} ${a.score} 分</title></circle>`; h += `<text text-anchor="${an}" x="${tx + dx}" y="${ty + (i === 0 ? -14 : i === 3 ? 4 : i === 1 || i === 5 ? -8 : 6)}">${a.name}<tspan text-anchor="${an}" x="${tx + dx}" dy="18">${a.score ?? '—'}</tspan></text>`; });
+  el.innerHTML = `<div class="pt"><div class="big"><span class="sm mut">${esc(Q.name)}（${Q.n} 球）的動作類型</span><b>${Q.type.n}</b></div><div><span class="sm mut">強項</span><b>${Q.best.name} ${Q.best.score}</b></div><div><span class="sm mut">待補強</span><b>${Q.worst.name} ${Q.worst.score}</b></div></div>
+  <p>${Q.type.d}${Q.type.f}</p><p style="margin-top:6px"><b>下一步：</b>${Q.worst.next}</p>
+  <div class="pr"><div><svg id="radar" viewBox="0 0 480 410" role="img" aria-label="六個面向的雷達圖，數字列在旁邊的表格"></svg><p class="sm mut" style="text-align:center"><span style="color:var(--ac)">━ 你的動作，平均 ${Q.avg} 分</span>　<span style="color:var(--bad)">┅ 合格線 70 分</span></p></div>
+  <table><tbody>${Q.ax.map(a => `<tr><td><b>${a.name}</b>${a.low ? ' <span class="tag na" style="margin:0">可信度低</span>' : ''}<br><span class="sm mut">${a.what}${a.val}</span></td><td class="n"><b>${a.score ?? '看不出來'}</b></td></tr>`).join('')}</tbody></table></div>
+  <p class="sm mut" style="margin-top:8px">這是「動作」的類型，不是比賽成績，看不到進球率和得分率。70 分代表剛好在參考範圍邊緣；揮拍速度和動作穩定用的是自訂刻度，只適合同一個人、同樣格數的影片前後比較。</p>`;
+  $('radar').innerHTML = h;
+}
+try { $('pro').open = localStorage.getItem('pro') === '1'; } catch (e) { }
+$('pro').ontoggle = () => { try { localStorage.setItem('pro', $('pro').open ? '1' : '0'); } catch (e) { } };
 function renderPlan() {
   const A = S.res.results[S.cur], P = S.plan = E.plan(A, { age: $('age').value, days: $('days').value, min: $('min').value });
   const KIND = { '重點 1': 'key', '重點 2': 'key', 實作: 'play' };

@@ -46,6 +46,8 @@ label.f{display:grid;gap:2px;font-size:14px;color:var(--mut)}label.f{min-width:0
 @media(max-width:620px){.cr{grid-template-columns:1fr auto}.cr>:last-child{grid-column:1/-1}}
 #chain{width:100%;display:block;cursor:crosshair}#chain text{font:13px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--tx)}#chain .m{fill:var(--mut)}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500;font-size:14px;white-space:nowrap}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pt{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 28px;margin:12px 0;padding:14px;border-radius:10px;background:var(--ac2)}.pt b{display:block;font-size:19px}.pt .big b{font-size:26px;color:var(--ac);line-height:1.3}.pr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px 24px;align-items:center}#radar{width:100%;max-width:480px;display:block;margin:auto}#radar text{font:700 15px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--tx)}
+@media(max-width:760px){.pr{grid-template-columns:minmax(0,1fr)}.pt{grid-template-columns:1fr 1fr}.pt .big{grid-column:1/-1}}
 .goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:8px}.goals>div{background:var(--bad2);border-radius:10px;padding:10px 14px;display:grid}.goals b{color:var(--bad)}
 .pick{display:grid;gap:8px;margin-top:18px;scroll-margin-top:10px}.pick .seg{display:flex;gap:8px}.pick button{flex:1;padding:7px 4px;max-width:150px}.pick button[aria-pressed=true]{background:var(--ac);color:#fff}
 .week{margin-top:16px}.day{margin-top:10px}.day ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}.day li{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.day li p{margin-top:2px}
@@ -94,6 +96,7 @@ ul.pl{margin:6px 0 0;padding-left:1.2em}
 </div>
 <div id="out" hidden>
   <div class="card"><div class="row" id="acts" hidden style="margin-bottom:12px"></div><h2 id="rTitle"></h2><p id="rTip"></p><p class="mut sm" id="rNote"></p><div class="bars" id="bars"></div></div>
+  <div class="card noprint"><details id="pro"><summary>進階分析：球員類型與雷達圖<span class="mut sm" style="font-weight:400">　適合動作已經固定的球員，新手先看下面的優缺點就好</span></summary><div id="proBody"></div></details></div>
   <div class="card"><h2>關鍵畫面</h2><div class="keys" id="keys"></div></div>
   <div class="two"><div class="card"><h2>優點</h2><div id="strong"></div></div><div class="card"><h2>要改善的地方</h2><div id="weak"></div></div></div>
   <div class="card"><h2>動力鏈：力量有沒有從腳傳到手</h2><p>打球像甩鞭子：力量從腳開始，一節一節往上傳，最後才到手。下面看的就是每個部位「什麼時候動得最快」。</p><div id="chHead"></div><p class="mut sm" id="chNote"></p><svg id="chain" role="img" aria-label="各部位速度變化"></svg><div id="chTxt"></div></div>
@@ -108,6 +111,7 @@ ul.pl{margin:6px 0 0;padding-left:1.2em}
 </div>
 </div>
 <script src="engine.js"></script>
+<script src="profile.js"></script>
 <script src="pdf.js"></script>
 <script src="app.js"></script>
 </body>
