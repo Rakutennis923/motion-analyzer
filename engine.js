@@ -258,7 +258,7 @@
       if (k < 0) return { ...o, st: 'na', tag: '看不出來', when: '動作太小', say: '這個部位動得太少或沒拍清楚，這次不判斷。' };
       o.when = Math.abs(d) < tol ? `跟${hit}差不多同時` : `${hit}${d > 0 ? '前' : '後'} ${Math.abs(d).toFixed(2)} 秒`;
       if (!b) return { ...o, st: 'good', tag: '起點', say: '後面的部位要一個接一個跟上來。' };
-      const g = q.t - b.t; if (g < -early) return { ...o, st: 'bad', tag: '太早', say: `比「${b.name}」早 ${(-g).toFixed(2)} 秒。${p[1]}` };
+      const g = q.t - b.t; if (g < -early) return { ...o, st: 'bad', tag: '太早', fix: p[1].replace(/^[^。]*。/, ''), say: `比「${b.name}」早 ${(-g).toFixed(2)} 秒。${p[1]}` };
       return g > tol ? { ...o, st: 'good', tag: '順序對', say: `在「${b.name}」之後 ${g.toFixed(2)} 秒。` } : { ...o, st: 'na', tag: '幾乎同時', say: `跟「${b.name}」差太近，分不出誰先。` };
     });
     if (r.cut) for (const q of rows) { q.st = 'na'; q.tag = '不判斷'; q.say = '人跑出畫面，這次不算。'; }

@@ -143,10 +143,10 @@ function compute(jump) {
   if (r.error) { $('out').hidden = $('reps').hidden = true; S.res = null; $('bAdd').hidden = !r.S; return say(r.error + (r.S ? '也可以把影片停在擊球或出手瞬間，按「這一刻補一次動作」。' : ''), true); }
   S.cur = Math.min(S.cur, r.results.length - 1); if (jump) { S.cur = 0; S.rep = r.results[0].reps[0].no; }
   if (!r.reps.some(q => q.no === S.rep)) S.rep = r.reps[0].no;
-  const miss = 1 - S.raw.length / S.total, real = r.fps; let m = `完成，找到 ${r.reps.length} 次動作，判斷是${r.hand === 'R' ? '右' : '左'}手${$('hand').value === 'auto' && !r.handSure ? '（不太確定，不對請改慣用手）' : ''}。`;
-  if (E.median(S.raw.map(q => q.ht)) < 240) m += '人在畫面裡太小，這次的數值不要當真。';
-  if (miss > 0.25) m += `有 ${Math.round(miss * 100)}% 的畫面沒抓到人，結果會打折。`; if (real < 50) m += `影片每秒約 ${Math.round(real)} 格，發力順序只能參考，用 60 格以上或慢動作拍會更準。`;
-  if (S.part) m += `只分析了 ${S.part} 秒，要看整支請把「分析範圍」改成整支影片。`; say(m); render(jump);
+  const miss = 1 - S.raw.length / S.total, real = r.fps; let m = `完成，找到 ${r.reps.length} 次動作（${r.hand === 'R' ? '右' : '左'}手${$('hand').value === 'auto' && !r.handSure ? '，不太確定' : ''}）。`;
+  if (E.median(S.raw.map(q => q.ht)) < 240) m += '人太小，數值不準。';
+  if (miss > 0.25) m += `${Math.round(miss * 100)}% 的畫面沒抓到人。`; if (real < 50) m += `用慢動作拍會更準。`;
+  if (S.part) m += `只分析了 ${S.part} 秒，可在「分析範圍」改整支。`; say(m); render(jump);
 }
 
 /* ---------- 結果 ---------- */
@@ -154,14 +154,15 @@ const CONF = { high: '高', mid: '中', low: '低' }, ST = { good: '不錯', ok:
 function render(jump) {
   const R = S.res, A = R.results[S.cur]; $('out').hidden = $('reps').hidden = false;
   $('repList').innerHTML = R.reps.map(r => `<button data-rep="${r.no}" aria-pressed="${r.no === S.rep}">${r.no}．${r.cut ? '出鏡' : esc(E.ACTIONS[S.sport + ':' + r.kind] + (r.style ? '・' + E.STYLES[r.style].n + (r.guess ? '？' : '') : ''))}　${(r.tc * slow()).toFixed(1)} 秒</button>`).join('') + '<button id="bDel">刪掉選到的動作</button>'; $('repList').classList.add('seg'); $('bAdd').hidden = false;
-  const cr = rep(); $('repStyleBox').hidden = !(cr && cr.style && !cr.cut); if (cr && cr.style) $('repStyle').value = cr.style; $('rTip').textContent = A.tip + (A.reps.some(q => q.guess) ? '球路是用手的路線推測的，不對請在上面改。高吊球跟上旋的手部路線很像，要自己選。' : ''); $('rTip').hidden = !A.tip; const LV = E.LEVELS[$('level').value]; $('rLv').textContent = `以「${LV.n}」程度來看：${LV.note}`;
+  const cr = rep(); $('repStyleBox').hidden = !(cr && cr.style && !cr.cut); if (cr && cr.style) $('repStyle').value = cr.style; $('rTip').textContent = A.tip + (A.reps.some(q => q.guess) ? '（球路是推測的，不對可在上面改）' : ''); $('rTip').hidden = !A.tip; 
   $('acts').hidden = R.results.length < 2; $('acts').classList.add('seg'); $('acts').innerHTML = R.results.map((a, i) => `<button data-act="${i}" aria-pressed="${i === S.cur}">${esc(a.name)}（${a.reps.length} 次）</button>`).join('');
   $('rTitle').textContent = `${A.name}：${A.weak.length ? '最該先改「' + A.weak[0].name + '」' : '看得到的項目都在參考範圍內'}`;
-  const views = [...new Set(A.reps.map(r => r.view))].join('、'); $('rNote').textContent = `分數代表落在參考範圍內的程度，不是球技分數。用 ${A.used} 次動作的中間值計算${R.cut && A.used === A.reps.length ? `（全部動作裡有 ${R.cut} 次人跑出畫面，沒有列入）` : ''}。拍攝角度：${views}。${A.used < 3 ? '次數少，多拍幾次會更準。' : ''}`;
+  const views = [...new Set(A.reps.map(r => r.view))].join('、'); $('rNote').textContent = `${E.LEVELS[$('level').value].n}標準・${A.used} 球${R.cut ? `（另 ${R.cut} 球出鏡不算）` : ''}・${views}拍攝${A.used < 3 ? '・球數少，只供參考' : ''}`;
   $('bars').innerHTML = Object.entries(A.groups).map(([g, v]) => `<div><span>${E.GROUPS[g]}</span><i><b style="width:${v}%"></b></i><span>${v}</span></div>`).join('');
-  const it = (i, w) => `<div class="it"><h3>${i.name}<span class="tag ${i.status}">${ST[i.status]}</span>${i.conf === 'low' ? '<span class="tag na">可信度低</span>' : ''}</h3><p class="sm mut">你：${E.fmt(i)}　參考：${E.fmtRange(i)}${i.out && i.n > 1 ? `　${i.n} 次有 ${i.out} 次跑掉` : ''}</p>${w ? `<p>${esc(i.see || '')}</p><p><b>怎麼改：</b>${esc(i.fix || '')}</p>` : ''}<p class="sm mut">${esc(i.why)}</p></div>`;
-  $('strong').innerHTML = A.strong.slice(0, 4).map(i => it(i)).join('') || '<p class="mut">這次沒有明顯落在參考範圍內的項目，先從右邊第一項開始改。</p>';
-  $('weak').innerHTML = A.weak.slice(0, 5).map(i => it(i, 1)).join('') || '<p class="mut">沒有明顯缺點，可以拍更快、更接近比賽的動作再看看。</p>';
+  const why = t => `<details class="why"><summary>為什麼</summary><p class="sm mut">${t}</p></details>`, low = i => i.conf === 'low' ? '<span class="tag na">可信度低</span>' : '';
+  const good = i => `<div class="it g"><b>${i.name}</b><span>${E.fmt(i)}</span></div>`, it = i => `<div class="it"><h3>${i.name}<span class="tag ${i.status}">${ST[i.status]}</span>${low(i)}</h3><p>${esc(i.fix || '')}</p><p class="sm mut">你 ${E.fmt(i)}　目標 ${E.fmtRange(i)}</p>${why(esc((i.see || '') + i.why))}</div>`;
+  $('strong').innerHTML = A.strong.slice(0, 4).map(good).join('') || '<p class="mut">先從要改善的第一項開始。</p>';
+  $('weak').innerHTML = A.weak.slice(0, 3).map(it).join('') || '<p class="mut">沒有明顯缺點。</p>';
   $('tb').innerHTML = A.items.map(i => `<tr><td>${i.name}</td><td class="n">${E.fmt(i)}</td><td class="n">${E.fmtRange(i)}</td><td><span class="tag ${i.status}" style="margin:0">${ST[i.status]}</span>${i.reason ? `<br><span class="sm mut">${i.reason}</span>` : ''}</td><td>${i.status === 'na' ? '—' : CONF[i.conf]}</td></tr>`).join('');
   drawPro(); drawChain(); renderPlan(); keyShots(jump);
 }
@@ -209,23 +210,23 @@ function drawChain() {
     const col = X.rows[k].st === 'bad' ? '#b3341f' : '#0b6b4f'; if (q.ok) h += `<circle cx="${chX(q.t)}" cy="${(y - 36 * Math.min(1, q.at / mx)).toFixed(1)}" r="6" fill="${col}" stroke="#fff" stroke-width="2"><title>${q.name}最快：${X.rows[k].when}</title></circle>`;
   });
   h += `<line id="playhead" y1="${top}" y2="${H - 24}" stroke="#b3341f" stroke-width="1.5"/><text class="m" x="${ch.x0}" y="${H - 6}">較早</text><text class="m" x="${ch.x1}" y="${H - 6}" text-anchor="end">較晚</text>`; el.innerHTML = h;
-  $('chHead').className = X.st; $('chHead').innerHTML = `<b>第 ${r.no} 次動作：${esc(X.title)}</b><p>${esc(X.note)}</p>`;
-  $('chNote').innerHTML = `<span>怎麼看這張圖：線越高，那個部位動得越快。圓點從 1 到 ${r.chain.length} 應該一個比一個靠右。</span><span class="lg"><span style="color:var(--ac)">● 綠點：最快的瞬間</span>${X.rows.some(q => q.st === 'bad') ? '<span style="color:var(--bad)">● 紅點：太早出去</span>' : ''}<span>┊ 虛線：${hit}（推估）</span><span>｜紅線：影片現在停的位置，點圖可以跳過去</span></span>`;
-  $('chTxt').innerHTML = X.rows.map((q, k) => `<div class="cr"><b>${k + 1}．${q.name}</b><span class="w">${q.when}</span><span><span class="tag ${q.st}">${q.tag}</span> ${esc(q.say)}<span class="mut sm" style="display:block">${esc(q.what)}</span></span></div>`).join('') + (X.coarse ? `<p class="mut sm">${X.coarse}</p>` : '');
+  $('chHead').className = X.st; $('chHead').innerHTML = `<b>第 ${r.no} 球：${esc(X.title)}</b>`;
+  $('chNote').textContent = `圓點從 1 到 ${r.chain.length} 應該一個比一個靠右${X.rows.some(q => q.st === 'bad') ? '，紅點是太早的' : ''}。`;
+  const bad = X.rows.filter(q => q.st === 'bad');
+  $('chTxt').innerHTML = bad.map(q => `<p style="margin-top:8px"><b>${q.name}太早：</b>${esc(q.fix)}</p>`).join('') + `<details class="why"><summary>每個部位的說明</summary><p class="sm mut">${esc(X.note)}線越高代表動得越快。虛線是${hit}（推估），紅線是影片現在的位置，點圖可以跳過去。${X.coarse}</p>${X.rows.map((q, k) => `<div class="cr"><b>${k + 1}．${q.name}</b><span class="w">${q.when}</span><span><span class="tag ${q.st}">${q.tag}</span> <span class="sm mut">${esc(q.what)}</span></span></div>`).join('')}</details>`;
 }
 function drawPro() {
   $('proCard').hidden = $('level').value === 'base'; if ($('proCard').hidden) return;   // 基礎級先不看類型
   const Q = MotionProfile(E, S.res, S.res.results[S.cur].action, S.sport), el = $('proBody');
-  if (Q.few) return el.innerHTML = `<p style="margin-top:10px">${esc(Q.name)}只有 ${Q.n} 球可以用，至少要 3 球才看得出類型，5 球以上比較準。請拍多一點，或把「分析範圍」改成整支影片。</p>`;
+  if (Q.few) return el.innerHTML = `<p style="margin-top:10px">${esc(Q.name)}只有 ${Q.n} 球，至少要 3 球才看得出類型。</p>`;
   const C = 240, cy = 205, Rr = 140, at = (i, v) => { const a = (i * 60 - 90) * Math.PI / 180; return [C + Rr * v / 100 * Math.cos(a), cy + Rr * v / 100 * Math.sin(a)]; }, poly = f => Q.ax.map((_, i) => at(i, f(i)).map(q => q.toFixed(1)).join()).join(' ');
   let h = [25, 50, 75, 100].map(v => `<polygon points="${poly(() => v)}" fill="none" stroke="#d9dfdc"/>`).join('') + Q.ax.map((_, i) => { const [a, b] = at(i, 100); return `<line x1="${C}" y1="${cy}" x2="${a}" y2="${b}" stroke="#d9dfdc"/>`; }).join('');
   h += `<polygon points="${poly(i => Q.ax[i].score ?? 0)}" fill="#0b6b4f" fill-opacity=".18" stroke="#0b6b4f" stroke-width="2.5" stroke-linejoin="round"/><polygon points="${poly(() => 70)}" fill="none" stroke="#b3341f" stroke-width="1.5" stroke-dasharray="6 5"/>`;
   Q.ax.forEach((a, i) => { const [px, py] = at(i, a.score ?? 0), [tx, ty] = at(i, 113), an = i === 0 || i === 3 ? 'middle' : i < 3 ? 'start' : 'end', dx = an === 'middle' ? 0 : an === 'start' ? -18 : 18; if (a.score !== undefined) h += `<circle cx="${px}" cy="${py}" r="5" fill="#0b6b4f" stroke="#fff" stroke-width="2"><title>${a.name} ${a.score} 分</title></circle>`; h += `<text text-anchor="${an}" x="${tx + dx}" y="${ty + (i === 0 ? -14 : i === 3 ? 4 : i === 1 || i === 5 ? -8 : 6)}">${a.name}<tspan text-anchor="${an}" x="${tx + dx}" dy="18">${a.score ?? '—'}</tspan></text>`; });
   el.innerHTML = `<div class="pt"><div class="big"><span class="sm mut">${esc(Q.name)}（${Q.n} 球）的動作類型</span><b>${Q.type.n}</b></div><div><span class="sm mut">強項</span><b>${Q.best.name} ${Q.best.score}</b></div><div><span class="sm mut">待補強</span><b>${Q.worst.name} ${Q.worst.score}</b></div></div>
-  <p>${Q.type.d}${Q.type.f}</p><p style="margin-top:6px"><b>下一步：</b>${Q.worst.next}</p>
-  <div class="pr"><div><svg id="radar" viewBox="0 0 480 410" role="img" aria-label="六個面向的雷達圖，數字列在旁邊的表格"></svg><p class="sm mut" style="text-align:center"><span style="color:var(--ac)">━ 你的動作，平均 ${Q.avg} 分</span>　<span style="color:var(--bad)">┅ 合格線 70 分</span></p></div>
-  <table><tbody>${Q.ax.map(a => `<tr><td><b>${a.name}</b>${a.low ? ' <span class="tag na" style="margin:0">可信度低</span>' : ''}<br><span class="sm mut">${a.what}${a.val}</span></td><td class="n"><b>${a.score ?? '看不出來'}</b></td></tr>`).join('')}</tbody></table></div>
-  <p class="sm mut" style="margin-top:8px">這是「動作」的類型，不是比賽成績，看不到進球率和得分率。70 分代表剛好在參考範圍邊緣；揮拍速度和動作穩定用的是自訂刻度，只適合同一個人、同樣格數的影片前後比較。</p>`;
+  <p>${Q.type.d}</p><p style="margin-top:6px"><b>下一步：</b>${Q.worst.next}</p>
+  <div class="pr"><div><svg id="radar" viewBox="0 0 480 410" role="img" aria-label="六個面向的雷達圖，數字也列在「分數怎麼看」"></svg><p class="sm mut" style="text-align:center"><span style="color:var(--ac)">━ 你的動作，平均 ${Q.avg} 分</span>　<span style="color:var(--bad)">┅ 合格線 70 分</span></p></div></div>
+  <details class="why"><summary>分數怎麼看</summary><p class="sm mut">${Q.ax.map(a => `<b>${a.name} ${a.score ?? '看不出來'}</b>${a.low ? '（可信度低）' : ''}：${a.what}${a.val}`).join('<br>')}<br>這是動作類型，不是比賽成績。70 分是剛好在參考範圍邊緣；揮拍速度和動作穩定是自訂刻度，只適合自己前後比較。</p></details>`;
   $('radar').innerHTML = h;
 }
 try { $('pro').open = localStorage.getItem('pro') === '1'; } catch (e) { }
