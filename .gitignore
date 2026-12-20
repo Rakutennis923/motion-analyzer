@@ -1,0 +1,11 @@
+# 影片和個人資料不要上傳
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.avi
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
+node_modules/
