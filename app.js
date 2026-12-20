@@ -215,8 +215,26 @@ function drawChain() {
 }
 function renderPlan() {
   const A = S.res.results[S.cur], P = S.plan = E.plan(A, { age: $('age').value, days: $('days').value, min: $('min').value });
-  $('planBody').innerHTML = `<h3 style="margin-top:8px">${esc(A.name)}：這 4 週只改這幾件事</h3><ul class="pl">${P.target.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` + P.weeks.map(w => `<div class="week"><h3>${w.title}</h3><p class="mut sm">${w.goal}</p><div class="days">${w.days.map(d => `<div class="day"><h3>第 ${d.day} 次 <span class="mut sm">約 ${P.total} 分鐘</span></h3><ol>${d.blocks.map(b => `<li><span class="k">${b.k}　${b.m} 分${b.for ? '　練「' + b.for + '」' : ''}</span><br><b>${esc(b.n)}</b>${b.dose ? '　' + b.dose : ''}<br><span class="sm">${esc(b.how)}</span></li>`).join('')}</ol></div>`).join('')}</div></div>`).join('') + '<p style="margin-top:14px"><b>有痛就停，不要硬撐。</b>痛超過幾天，去看醫生或物理治療師。</p>';
+  const KIND = { '重點 1': 'key', '重點 2': 'key', 實作: 'play' };
+  const block = b => `<li class="${KIND[b.k] || ''}"><div class="bt"><span class="bk">${b.k}</span><span class="mut sm">${b.m} 分鐘</span></div><b class="bn">${esc(b.n)}</b>${b.dose ? `<span class="dose">${b.dose}</span>` : ''}<p>${esc(b.how)}</p>${b.for ? `<p class="mut sm">${b.k === '體能' ? '加強' : '改善'}：${b.for}</p>` : ''}</li>`;
+  $('planBody').innerHTML = `<h3 style="margin-top:8px">${esc(A.name)}：這 4 週只改這幾件事</h3><div class="goals">${P.focus.map((f, i) => `<div><b>${i + 1}．${f.name}</b><span>現在 ${E.fmt(f)}</span><span>目標 ${E.fmtRange(f)}</span></div>`).join('')}</div>`
+    + `<div class="pick noprint"><div class="seg" id="wkPick" role="group" aria-label="選第幾週">${P.weeks.map((w, i) => `<button data-w="${i}">第 ${i + 1} 週</button>`).join('')}</div><div class="seg" id="dyPick" role="group" aria-label="選第幾次">${P.weeks[0].days.map((d, i) => `<button data-d="${i}">第 ${d.day} 次</button>`).join('')}</div></div>`
+    + P.weeks.map((w, i) => `<div class="week" data-w="${i}"><h3>${w.title}</h3><p class="mut">${w.goal}</p>${w.days.map((d, j) => `<div class="day" data-d="${j}"><h3>第 ${d.day} 次 <span class="mut sm">約 ${P.total} 分鐘</span></h3><ol>${d.blocks.map(block).join('')}</ol></div>`).join('')}</div>`).join('')
+    + '<div class="row noprint" style="justify-content:space-between;margin-top:12px"><button id="dPrev">◀ 上一次</button><button id="dNext">下一次 ▶</button></div><p style="margin-top:14px"><b>有痛就停，不要硬撐。</b>痛超過幾天，去看醫生或物理治療師。</p>';
+  showDay(S.day || 0);
 }
+// 畫面上只顯示選到的那一次；列印時會印出全部
+function showDay(n) {
+  const per = S.plan.weeks[0].days.length, all = per * S.plan.weeks.length; S.day = n = Math.max(0, Math.min(all - 1, n)); const w = Math.floor(n / per), d = n % per;
+  for (const e of $('planBody').querySelectorAll('.week')) { e.classList.toggle('off', +e.dataset.w !== w); for (const q of e.querySelectorAll('.day')) q.classList.toggle('off', +q.dataset.d !== d); }
+  for (const q of $('wkPick').children) q.setAttribute('aria-pressed', +q.dataset.w === w); for (const q of $('dyPick').children) q.setAttribute('aria-pressed', +q.dataset.d === d);
+  $('dPrev').disabled = n === 0; $('dNext').disabled = n === all - 1;
+}
+$('planBody').onclick = e => {
+  const t = e.target.closest('button'); if (!t) return; const per = S.plan.weeks[0].days.length, w = Math.floor(S.day / per), d = S.day % per;
+  if (t.dataset.w) showDay(+t.dataset.w * per + d); else if (t.dataset.d) showDay(w * per + +t.dataset.d);
+  else { showDay(S.day + (t.id === 'dNext' ? 1 : -1)); $('wkPick').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+};
 
 /* ---------- 操作 ---------- */
 function kinds() { const k = Object.keys(E.ACTIONS).filter(a => a.startsWith(S.sport + ':')); $('kind').innerHTML = `<option value="auto">自動判斷${S.sport === 'tennis' ? '（不含截擊）' : ''}</option>` + (S.sport === 'tennis' ? '<option value="volley">截擊（自動分正反手）</option>' : '') + k.map(a => `<option value="${a.split(':')[1]}">${E.ACTIONS[a]}</option>`).join(''); }
@@ -225,7 +243,7 @@ $('sport').onclick = e => { const s = e.target.dataset.s; if (!s || S.busy) retu
 $('file').onchange = e => { const f = e.target.files[0]; if (f) openVideo(f); e.target.value = ''; };
 $('bRun').onclick = run; $('bStop').onclick = () => S.cancel = true;
 for (const i of ['kind', 'hand', 'slow', 'style']) $(i).onchange = () => { styleBox(); if (i === 'style') { S.styles = []; if (!S.busy) compute(true); return; } S.del = []; S.add = []; S.styles = []; if (!S.busy) compute(true); };
-for (const i of ['age', 'days', 'min']) $(i).onchange = () => S.res && renderPlan();
+for (const i of ['age', 'days', 'min']) $(i).onchange = () => { if (i === 'days') S.day = 0; if (S.res) renderPlan(); };
 view.onclick = e => { if (S.res || S.busy || !S.people.length) return; const b = view.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * view.width, y = (e.clientY - b.top) / b.height * view.height; let k = -1, a = 1e12; S.people.forEach((p, i) => { if (x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h && p.w * p.h < a) { a = p.w * p.h; k = i; } }); if (k >= 0) { S.who = k; seek(S.pickT).then(() => { draw(); enable(true); }); } };
 const go = t => { stop(); return seek(t).then(() => draw()); };
 $('time').oninput = e => { if (!S.busy) go(+e.target.value); };

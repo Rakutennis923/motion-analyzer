@@ -46,15 +46,20 @@ label.f{display:grid;gap:2px;font-size:14px;color:var(--mut)}label.f{min-width:0
 @media(max-width:620px){.cr{grid-template-columns:1fr auto}.cr>:last-child{grid-column:1/-1}}
 #chain{width:100%;display:block;cursor:crosshair}#chain text{font:13px "Noto Sans TC","Microsoft JhengHei",sans-serif;fill:var(--tx)}#chain .m{fill:var(--mut)}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500;font-size:14px;white-space:nowrap}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.week{margin-top:18px}.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-top:8px}
-.day{border:1px solid var(--line);border-radius:10px;padding:12px}.day li{margin:8px 0 0}.day ol{list-style:none;margin:0;padding:0}.day .k{font-size:13px;color:var(--mut)}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:8px}.goals>div{background:var(--bad2);border-radius:10px;padding:10px 14px;display:grid}.goals b{color:var(--bad)}
+.pick{display:grid;gap:8px;margin-top:18px;scroll-margin-top:10px}.pick .seg{display:flex;gap:8px}.pick button{flex:1;padding:7px 4px;max-width:150px}.pick button[aria-pressed=true]{background:var(--ac);color:#fff}
+.week{margin-top:16px}.day{margin-top:10px}.day ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}.day li{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.day li p{margin-top:2px}
+.bt{display:flex;gap:10px;align-items:center;margin-bottom:4px}.bk{font-size:14px;font-weight:700;border-radius:5px;padding:1px 9px;background:#e7ecea}.bn{font-size:17px;margin-right:10px}.dose{display:inline-block;font-weight:700;white-space:nowrap}
+.day li.key{background:#fff3d1;border-color:#e8c25a}.key .bk{background:#8a5a00;color:#fff}.key .bn{font-size:19px}.key .dose{background:#fff;border-radius:5px;padding:0 9px}
+.day li.play{background:#e3effa;border-color:#a9c9e8}.play .bk{background:#1d5c96;color:#fff}
+@media screen{.week.off,.day.off{display:none}}
 summary{cursor:pointer;font-weight:700;min-height:32px}
 ul.pl{margin:6px 0 0;padding-left:1.2em}
 @media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.wrap{padding:10px}.card{padding:12px}.bars>div{grid-template-columns:6.5em 1fr 2.2em}}
 @media(max-width:860px){.wrap{padding:10px max(10px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.top.novid>.card:last-child{order:-1}.novid .stage{min-height:120px}#view{max-height:56vh}#pick,#bRun,#bStop{flex:1;text-align:center}button,select,.btn{touch-action:manipulation}}
 @media(max-width:520px){header{gap:8px}#sport{width:100%}#sport button{flex:1;padding:7px 6px}#repList{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}#repList button{flex:none}}
-@media print{body{background:#fff;font-size:12px}.noprint,.top,header .seg,#status{display:none!important}.card{border:0;padding:0}.day{break-inside:avoid}.week{break-inside:avoid-page}}
+@media print{.day li,.goals>div,.bk{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff;font-size:12px}.noprint,.top,header .seg,#status{display:none!important}.card{border:0;padding:0}.day{break-inside:avoid}.week{break-inside:avoid-page}}
 </style>
 </head>
 <body>
