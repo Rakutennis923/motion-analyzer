@@ -259,7 +259,15 @@ $('keys').onclick = e => { if (e.target.dataset.t) { keyGen++; go(+e.target.data
 $('keys').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.t) e.target.click(); };
 let mv = false; $('chain').onpointermove = $('chain').onclick = async e => { if (!S.res || mv) return; mv = true; keyGen++; const b = $('chain').getBoundingClientRect(), x = e.clientX - b.left, t = ch.a + (x - ch.x0) / (ch.x1 - ch.x0) * (ch.b - ch.a); if (t >= ch.a && t <= ch.b) await go(t * slow()); mv = false; };
 $('bCopy').onclick = async () => { const t = E.planText(S.res.results[S.cur], S.plan); try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } $('bCopy').textContent = '已複製'; setTimeout(() => $('bCopy').textContent = '複製文字', 1500); };
-$('bPrint').onclick = () => print();
+// 電腦用列印畫面；手機直接做出 PDF 檔，存到「下載」或用分享傳出去
+const LINE = /\bLine\//i.test(navigator.userAgent), pdfMsg = t => { $('pdfMsg').textContent = t; $('pdfMsg').hidden = !t; };
+const pdfFile = () => { const A = S.res.results[S.cur], d = new Date(), p = n => String(n).padStart(2, '0'); return new File([MotionPDF(A, S.plan, E)], `姿勢分析_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.pdf`, { type: 'application/pdf' }); };
+function savePdf(f) { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); pdfMsg(LINE ? 'LINE 裡面的瀏覽器不能存檔。請按右上角選單，選「用其他瀏覽器開啟」，再重新分析一次。' : `PDF 已送出下載：${f.name}。到手機的「我的檔案」→「下載」就找得到。`); }
+const pdfDo = async fn => { pdfMsg('正在做 PDF…'); await sleep(30); try { await fn(pdfFile()); } catch (e) { pdfMsg('PDF 沒有做成功，請先用「複製文字」。（' + e.message + '）'); } };
+if (PHONE) $('bPrint').textContent = '存 PDF';
+try { $('bShare').hidden = !(PHONE && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] })); } catch (e) { }
+$('bPrint').onclick = () => PHONE ? pdfDo(savePdf) : print();
+$('bShare').onclick = () => pdfDo(async f => { try { await navigator.share({ files: [f], title: '運動姿勢分析' }); pdfMsg(''); } catch (e) { if (e.name === 'AbortError') pdfMsg(''); else savePdf(f); } });
 addEventListener('resize', () => { if (S.res) { drawChain(); draw(); } });
 // 安裝成 App、離線可用（要放在網站上才有；雙擊檔案開啟時略過）
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });

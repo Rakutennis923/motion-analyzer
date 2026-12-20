@@ -102,11 +102,13 @@ ul.pl{margin:6px 0 0;padding-left:1.2em}
       <select id="age" aria-label="年齡"><option value="kid">國小</option><option value="teen" selected>國高中</option><option value="adult">成人</option></select>
       <select id="days" aria-label="每週次數"><option value="2">每週 2 次</option><option value="3" selected>每週 3 次</option><option value="4">每週 4 次</option></select>
       <select id="min" aria-label="每次時間"><option value="30">每次 30 分鐘</option><option value="45" selected>每次 45 分鐘</option><option value="60">每次 60 分鐘</option></select>
-      <button id="bCopy">複製文字</button><button id="bPrint">列印／存 PDF</button></div></div>
+      <button id="bCopy">複製文字</button><button id="bPrint">列印／存 PDF</button><button id="bShare" hidden>分享 PDF</button></div></div>
+    <p id="pdfMsg" class="noprint sm" role="status" style="margin-top:8px" hidden></p>
     <div id="planBody"></div></div>
 </div>
 </div>
 <script src="engine.js"></script>
+<script src="pdf.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
