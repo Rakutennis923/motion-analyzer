@@ -362,11 +362,20 @@
   RULES['tennis:vfore'] = volley(); RULES['tennis:vback'] = volley(true);
   const LEGS = ['kneeLoad', 'stance', 'transfer', 'steps', 'stepF', 'drift', 'kneeC'], DEPTH = ['sep', 'front', 'turn', 'flare', 'transfer', 'stepF'], ARM = ['elbowC', 'elbowSet', 'elbowUp', 'abd', 'front', 'height', 'follow', 'hold', 'releaseH', 'flare', 'path', 'rise', 'prepH', 'finH', 'finLen', 'wrist', 'back', 'push', 'recover'];
 
-  E.judge = function (all, action, fps) {
+  // 程度：量到的數值不變，變的是合格範圍寬窄（edge：每邊放寬幾個 m，負的是收緊）、先改哪一項（pr，0＝先不列入缺點）、菜單
+  E.LEVELS = {
+    base: { n: '基礎', ntrp: '2.5 以下', edge: 0.35, mix: 0.4, dose: 0.85, focus: 2, real: [0, 1, 1, 2], note: '先求擊球點、站距、平衡和收拍，一次只改兩件事，發力順序先不管。', pr: { order: 0, sep: 0, wrist: 0, rhythm: 0.7, path: 0.7, rise: 0.6, elbowC: 1.4, front: 1.5, height: 1.2, stance: 1.5, balance: 1.5, follow: 1.4, head: 1.2, steps: 1.3 },
+      weeks: [['第 1 週：慢慢做對', '不求力量。用五成力，姿勢對才算一次。', 0.8], ['第 2 週：定點加球', '站在原地打，球要好打，用五到六成力。', 1], ['第 3 週：定點打穩', '一樣站定點，十球有七球動作對，再往下一週。', 1.1], ['第 4 週：加一點移動', '只移動一兩步，最後一天用同樣角度重拍影片比較。', 1]] },
+    mid: { n: '中級', ntrp: '3.0～4.0', edge: 0, mix: 0.3, dose: 1, focus: 3, real: [0, 1, 2, 3], note: '重點放在轉體、下盤和每一球的穩定度。', pr: {} },
+    adv: { n: '進階', ntrp: '4.5 以上', edge: -0.15, mix: 0.2, dose: 1.15, focus: 3, real: [1, 2, 3, 3], note: '標準比較嚴，也看重發力順序和每一球像不像。', pr: { order: 1.6, sep: 1.3, path: 1.3, mix: 1.3 },
+      weeks: [['第 1 週：校正動作', '用七成力，把要改的地方做到每一球都一樣。', 1], ['第 2 週：移動中做對', '跑動後動作不能變形，用七到八成力。', 1.1], ['第 3 週：加速度和多拍', '一組連續六到八拍，最後一拍動作還要對。', 1.2], ['第 4 週：實戰壓力', '計分練習，最後一天用同樣角度重拍影片比較。', 1]] }
+  };
+  E.judge = function (all, action, fps, level) {
+    const LV = E.LEVELS[level] || E.LEVELS.mid, pw = id => LV.pr[id] ?? 1;
     const whole = all.filter(q => !q.cut), reps = whole.length ? whole : all;
     const R = RULES[action], items = [];
     for (const id in R) {
-      const d = R[id]; if (!d) continue; const b = { ...B[id], ...d }, k = d.k || 1;
+      const d = R[id]; if (!d) continue; const b = { ...B[id], ...d }, k = d.k || 1; if (LV.edge && !['steps', 'order', 'push'].includes(id)) b.r = [b.r[0] === 0 ? 0 : b.r[0] - LV.edge * b.m, b.r[1] + LV.edge * b.m];
       const ok = reps.filter(q => Number.isFinite(q.V[id]) && (LEGS.includes(id) ? q.vis.legs : ARM.includes(id) ? q.vis.arm : q.vis.all) > 0.5), vals = ok.map(q => q.V[id]);
       const it = { id, name: b.n, unit: b.u, group: b.g, weight: b.w, why: b.why, range: b.r, k, n: vals.length, vals };
       if (!vals.length) { it.status = 'na'; it.reason = id === 'order' && reps.some(q => q.blur) ? '影片格數太少，分不出先後，請用 60 格以上或慢動作拍' : reps.some(q => Number.isFinite(q.V[id])) ? '身體這個部位被擋住或拍不清楚' : '影片太短或動作沒拍完整'; items.push(it); continue; }
@@ -374,7 +383,7 @@
       const out = vals.map(x => x < b.r[0] - 0.1 * b.m ? 'lo' : x > b.r[1] + 0.1 * b.m ? 'hi' : null); it.out = out.filter(Boolean).length;
       it.score = Math.round(100 * clamp(1 - 0.5 * off, 0.1, 1)); it.status = off <= 0 ? 'good' : off < 0.35 ? 'ok' : 'bad'; it.dir = under > 0 ? 'lo' : above > 0 ? 'hi' : null;
       // 中間值雖然合格，但三次有一次以上跑掉：列為「不穩定」
-      if (it.status === 'good' && vals.length >= 3 && it.out / vals.length >= 0.3) { it.status = 'mix'; it.dir = out.filter(x => x === 'lo').length * 2 >= it.out ? 'lo' : 'hi'; it.score = Math.round(100 - 30 * it.out / vals.length); }
+      if (it.status === 'good' && vals.length >= 3 && it.out / vals.length >= LV.mix) { it.status = 'mix'; it.dir = out.filter(x => x === 'lo').length * 2 >= it.out ? 'lo' : 'hi'; it.score = Math.round(100 - 30 * it.out / vals.length); }
       const msg = it.dir && b[it.dir]; if (msg) { it.see = msg[0]; it.fix = msg[1]; }
       // 可信度：靠深度推算的、時間很短的，都要打折
       if (id === 'order' && reps.filter(q => q.blur).length >= vals.length) { it.status = 'na'; it.reason = '影片格數太少，大多數球分不出先後，請用 60 格以上或慢動作拍'; items.push(it); continue; }
@@ -383,10 +392,10 @@
       if (id === 'order') { const l = ok.map(q => q.late).filter(Boolean)[0]; if (l && it.status !== 'good' && it.status !== 'na') it.see = `「${l[0]}」比「${l[1]}」還早到最快，力量沒有一節一節往上傳。`; }
       items.push(it);
     }
-    const groups = {}; for (const g in G) { const q = items.filter(i => i.group === g && i.status !== 'na'); if (q.length) { const cw = i => i.weight * (i.conf === 'low' ? 0.5 : 1), W = q.reduce((s, i) => s + cw(i), 0); groups[g] = Math.round(q.reduce((s, i) => s + i.score * cw(i), 0) / W); } }
-    const pri = i => (100 - i.score) * i.weight * (i.conf === 'low' ? 0.2 : i.conf === 'mid' ? 0.85 : 1);
+    const groups = {}; for (const g in G) { const q = items.filter(i => i.group === g && i.status !== 'na'); if (q.length) { const cw = i => i.weight * (pw(i.id) ? 1 : 0.001) * (i.conf === 'low' ? 0.5 : 1), W = q.reduce((s, i) => s + cw(i), 0); groups[g] = Math.round(q.reduce((s, i) => s + i.score * cw(i), 0) / W); } }
+    const pri = i => (100 - i.score) * i.weight * pw(i.id) * (i.status === 'mix' ? pw('mix') : 1) * (i.conf === 'low' ? 0.2 : i.conf === 'mid' ? 0.85 : 1);
     const [sp, kd, sty] = action.split(':'), sl = sty && E.STYLES[sty];
-    return { action, style: sty, tip: sl ? sl.tip : kd[0] === 'v' ? '截擊是擋加一點點送，不是揮拍。重點是引拍小、擊球點在前面、手腕固定、往前跨一步。' : '', name: E.ACTIONS[sp + ':' + kd] + (sl ? '・' + sl.n : ''), reps: all, used: reps.length, items, groups, weak: items.filter(i => ['bad', 'ok', 'mix'].includes(i.status) && i.fix).sort((a, b) => pri(b) - pri(a)), strong: items.filter(i => i.status === 'good').sort((a, b) => b.weight * (b.conf === 'low' ? 0.5 : 1) - a.weight * (a.conf === 'low' ? 0.5 : 1)) };
+    return { action, style: sty, tip: sl ? sl.tip : kd[0] === 'v' ? '截擊是擋加一點點送，不是揮拍。重點是引拍小、擊球點在前面、手腕固定、往前跨一步。' : '', name: E.ACTIONS[sp + ':' + kd] + (sl ? '・' + sl.n : ''), reps: all, used: reps.length, items, groups, level: LV === E.LEVELS.mid ? 'mid' : level, weak: items.filter(i => pw(i.id) > 0 && ['bad', 'ok', 'mix'].includes(i.status) && i.fix).sort((a, b) => pri(b) - pri(a)), strong: items.filter(i => i.status === 'good' && pw(i.id) > 0).sort((a, b) => b.weight * (b.conf === 'low' ? 0.5 : 1) - a.weight * (a.conf === 'low' ? 0.5 : 1)) };
   };
   const num = (it, v) => { const q = v * it.k; return Math.abs(q) === inf ? '' : (it.unit === '°' || it.unit.startsWith('%') || it.unit.includes('身高') || it.unit === ' 步') ? String(Math.round(q)) : q.toFixed(it.unit === ' 秒' ? 2 : 1); };
   const way = v => { const d = Math.round(v); return Math.abs(d) < 3 ? '水平' : `往${d > 0 ? '上' : '下'} ${Math.abs(d)}°`; };
@@ -406,7 +415,7 @@
     if (!reps.length) return { error: bb ? '沒有找到投籃動作。請確認點到的是投籃的人，而且從蹲下到出手都有拍到。' : '沒有找到揮拍動作。請確認點到的是揮拍的人，而且引拍到收拍都有拍到。', S };
     for (const q of reps) if (q.style) { const u = (opt.styles || []).find(x => Math.abs(x.t - q.tc) < 0.3), s = u ? u.s : opt.style && opt.style !== 'auto' ? opt.style : null; if (s && E.STYLES[s]) { q.style = s; q.guess = false; } }
     const by = {}; reps.forEach((r, n) => { r.no = n + 1; if (r.cut && reps.some(q => !q.cut)) return; (by[opt.sport + ':' + r.kind + (r.style ? ':' + r.style : '')] ||= []).push(r); });
-    const results = Object.keys(by).map(a => E.judge(by[a], a, P.fps)).sort((a, b) => b.reps.length - a.reps.length);
+    const results = Object.keys(by).map(a => E.judge(by[a], a, P.fps, opt.level)).sort((a, b) => b.reps.length - a.reps.length);
     return { S, cut: reps.filter(q => q.cut).length, fps: P.fps, hand: g.hand, handSure: g.sure, reps, results };
   };
 
@@ -479,15 +488,15 @@
   };
   const WEEKS = [['第 1 週：慢慢做對', '不求力量。用五成力，姿勢對才算一次。', 0.8], ['第 2 週：加進球', '固定位置的球，用六到七成力。', 1], ['第 3 週：加進移動', '先移動再出手，腳步到位才打。', 1.15], ['第 4 週：接近實戰', '照比賽節奏，最後一天用同樣角度重拍影片比較。', 1]];
   E.plan = function (res, opt) {
-    const sport = res.action.split(':')[0], bb = sport === 'basketball', lib = E.lib(res.action), kid = opt.age === 'kid', days = +opt.days || 3, min = +opt.min || 45;
-    const focus = [...res.weak, ...res.strong.slice().reverse()].filter(i => lib[i.id]).slice(0, 3), gs = [...new Set(focus.map(i => i.group))];
+    const sport = res.action.split(':')[0], bb = sport === 'basketball', lib = E.lib(res.action), kid = opt.age === 'kid', days = +opt.days || 3, min = +opt.min || 45, LV = E.LEVELS[res.level] || E.LEVELS.mid, base = LV === E.LEVELS.base;
+    const focus = [...res.weak, ...res.strong.slice().reverse().sort((a, b) => base ? (LV.pr[b.id] ?? 1) - (LV.pr[a.id] ?? 1) : 0)].filter(i => lib[i.id]).slice(0, LV.focus), gs = [...new Set(focus.map(i => i.group))];
     const part = min <= 30 ? [5, 7, 7, 6, 3, 2] : min <= 45 ? [7, 10, 9, 10, 6, 3] : [10, 13, 12, 13, 8, 4];
-    const dose = (d, k, short) => { let [r, s] = d.dose; r = Math.max(5, Math.round(r * k * (kid ? 0.8 : 1))); if (/秒/.test(d.per)) r = Math.round(r / 5) * 5; if (short) s = Math.max(2, s - 1); return `${r} ${d.per} × ${s} 組`; };
+    const dose = (d, k, short) => { let [r, s] = d.dose; r = Math.max(5, Math.round(r * k * (kid ? 0.8 : 1) * LV.dose)); if (/秒/.test(d.per)) r = Math.round(r / 5) * 5; if (short) s = Math.max(2, s - 1); return `${r} ${d.per} × ${s} 組`; };
     const warm = bb ? '慢跑、開合跳、手腕手指活動、弓步走' : '慢跑、開合跳、繞肩膀、弓步轉身', name = res.name;
     const real = bb ? ['近框投籃，只看姿勢不看進球', '固定點投籃，五個位置輪流', '接球後移動再投', '模擬比賽：移動、接球、出手，記錄命中率'] : sport === 'tennis' ? ['自己丟球打，只看姿勢', '搭檔餵球，同一個位置', '左右移動後擊球', '來回對打或實戰發球，記錄成功率'] : ['空揮與自己拋球打', '搭檔固定餵球', '前後左右移動後擊球', '半場對打，記錄成功率'];
     if (/^tennis:v/.test(res.action)) real.splice(0, 4, '搭檔用手輕丟，碰球就停，只看姿勢', '搭檔站對面發球線餵球，截擊到固定位置', '正反手輪流餵，每球之間墊步回位', '上網截擊兩球以上，記錄過網又在界內的次數');
     if (res.style) real.splice(0, 4, ...E.STYLES[res.style].real);
-    const weeks = WEEKS.map(([title, goal, k], w) => ({
+    const weeks = (LV.weeks || WEEKS).map(([title, goal, k], w) => ({
       title, goal, days: Array.from({ length: days }, (_, d) => {
         const A = focus[d % focus.length], Bq = focus.length > 1 ? focus[(d + 1) % focus.length] : A, dA = lib[A.id][w % 2], dB = lib[Bq.id][Bq === A ? (w + 1) % 2 : (w + d + 1) % 2], g = gs[d % gs.length], st = E.STRENGTH[g][(w + d) % 2], short = min <= 30;
         const redo = w === 3 && d === days - 1;
@@ -495,16 +504,16 @@
           { k: '暖身', m: part[0], n: warm, how: '做到身體微微發熱', dose: '' },
           { k: '重點 1', m: part[1], n: dA.n, how: dA.how, dose: dose(dA, k, short), for: A.name },
           { k: '重點 2', m: part[2], n: dB.n, how: dB.how, dose: dose(dB, k, short), for: Bq.name },
-          { k: '實作', m: part[3], n: `${name}：${real[w]}`, how: redo ? '用跟第一次一樣的角度錄下來，再分析一次' : '一次只想一個重點', dose: '' },
-          { k: '體能', m: part[4], n: st.n, how: kid ? st.how + '用自己的體重就好，不加重量。' : st.how, dose: dose(st, 1, short), for: G[g] },
+          { k: '實作', m: part[3], n: `${name}：${real[LV.real[w]]}`, how: redo ? '用跟第一次一樣的角度錄下來，再分析一次' : opt.type && w >= 2 ? `照你的類型「${opt.type.n}」練：${opt.type.f}` : '一次只想一個重點', dose: '' },
+          { k: '體能', m: part[4], n: st.n, how: kid || base ? st.how + '用自己的體重就好，不加重量。' : st.how, dose: dose(st, 1, short), for: G[g] },
           { k: '收操', m: part[5], n: '伸展小腿、大腿後側、髖部、肩膀', how: '每個動作停 20～30 秒，不要彈', dose: '' }
         ] };
       })
     }));
-    return { focus, weeks, total: part.reduce((a, b) => a + b, 0), target: focus.map(i => `${i.name}：現在 ${E.fmt(i)}，目標 ${E.fmtRange(i)}`) };
+    return { focus, weeks, level: LV.n, note: LV.note, total: part.reduce((a, b) => a + b, 0), target: focus.map(i => `${i.name}：現在 ${E.fmt(i)}，目標 ${E.fmtRange(i)}`) };
   };
   E.planText = function (res, plan) {
-    const L = [`【${res.name} 4 週訓練菜單】`, '', '要改的重點：', ...plan.target.map(t => '・' + t)];
+    const L = [`【${res.name} 4 週訓練菜單・${plan.level}】`, plan.note, '', '要改的重點：', ...plan.target.map(t => '・' + t)];
     for (const w of plan.weeks) { L.push('', `■ ${w.title}`, w.goal); for (const d of w.days) { L.push('', `第 ${d.day} 次（約 ${plan.total} 分鐘）`); for (const b of d.blocks) L.push(`${b.k} ${b.m} 分：${b.n}${b.dose ? '，' + b.dose : ''}`, `　${b.how}`); } }
     L.push('', '有痛就停，不要硬撐；痛超過幾天就去看醫生或物理治療師。'); return L.join('\n');
   };

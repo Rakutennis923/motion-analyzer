@@ -85,6 +85,7 @@ ul.pl{margin:6px 0 0;padding-left:1.2em}
     <p id="status" role="status">先選運動項目，再選影片。</p>
     <progress id="prog" max="1" value="0" hidden></progress>
     <div class="set">
+      <label class="f"><span id="lvName">程度</span><select id="level"></select></label>
       <label class="f">動作<select id="kind"></select></label>
       <label class="f" id="styleBox">球路<select id="style"><option value="auto">自動推測（混著打）</option><option value="flat">平擊</option><option value="spin">上旋（Spin）</option><option value="slice">切球</option><option value="lob">吊球（高吊球）</option><option value="drop">放小球</option></select></label>
       <label class="f">慣用手<select id="hand"><option value="R">右手</option><option value="L">左手</option><option value="auto">自動判斷（不一定準）</option></select></label>
@@ -95,8 +96,8 @@ ul.pl{margin:6px 0 0;padding-left:1.2em}
   </div>
 </div>
 <div id="out" hidden>
-  <div class="card"><div class="row" id="acts" hidden style="margin-bottom:12px"></div><h2 id="rTitle"></h2><p id="rTip"></p><p class="mut sm" id="rNote"></p><div class="bars" id="bars"></div></div>
-  <div class="card noprint"><details id="pro"><summary>進階分析：球員類型與雷達圖<span class="mut sm" style="font-weight:400">　適合動作已經固定的球員，新手先看下面的優缺點就好</span></summary><div id="proBody"></div></details></div>
+  <div class="card"><div class="row" id="acts" hidden style="margin-bottom:12px"></div><h2 id="rTitle"></h2><p id="rTip"></p><p class="sm" id="rLv"></p><p class="mut sm" id="rNote"></p><div class="bars" id="bars"></div></div>
+  <div class="card noprint" id="proCard"><details id="pro"><summary>進階分析：球員類型與雷達圖<span class="mut sm" style="font-weight:400">　適合動作已經固定的球員，新手先看下面的優缺點就好</span></summary><div id="proBody"></div></details></div>
   <div class="card"><h2>關鍵畫面</h2><div class="keys" id="keys"></div></div>
   <div class="two"><div class="card"><h2>優點</h2><div id="strong"></div></div><div class="card"><h2>要改善的地方</h2><div id="weak"></div></div></div>
   <div class="card"><h2>動力鏈：力量有沒有從腳傳到手</h2><p>打球像甩鞭子：力量從腳開始，一節一節往上傳，最後才到手。下面看的就是每個部位「什麼時候動得最快」。</p><div id="chHead"></div><p class="mut sm" id="chNote"></p><svg id="chain" role="img" aria-label="各部位速度變化"></svg><div id="chTxt"></div></div>

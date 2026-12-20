@@ -1,5 +1,5 @@
 // 程式檔：先抓網路上的新版，沒網路才用存起來的。偵測模型：版本固定，下載一次就存著
-const APP = 'motion-app-v3', LIB = 'motion-model-0.10.14';
+const APP = 'motion-app-v4', LIB = 'motion-model-0.10.14';
 const FILES = ['./', 'index.html', 'engine.js', 'profile.js', 'pdf.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('motion-') && n !== APP && n !== LIB).map(n => caches.delete(n)))).then(() => self.clients.claim())));

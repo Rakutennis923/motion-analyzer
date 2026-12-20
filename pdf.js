@@ -15,7 +15,7 @@ function pages(A, P, E) {
     let v = y + 16; for (const { q, L } of R) for (const l of L) { font(q[1], q[2]); x.fillStyle = q[3]; x.fillText(l, M + 24, v); v += q[1] * 1.45; } y += h + 14;
   };
   const TX = '#17211d', MU = '#56645e', COL = { '重點 1': ['#fff3d1', '#e8c25a', '#8a5a00'], '重點 2': ['#fff3d1', '#e8c25a', '#8a5a00'], 實作: ['#e3effa', '#a9c9e8', '#1d5c96'] };
-  page(); text('運動姿勢分析報告', 44, 1, TX); text(`${A.name}　${new Date().toLocaleDateString('zh-TW')}`, 28, 0, MU); y += 16;
+  page(); text('運動姿勢分析報告', 44, 1, TX); text(`${A.name}　${P.level}程度　${new Date().toLocaleDateString('zh-TW')}`, 28, 0, MU); y += 16;
   text('這 4 週要改的重點', 32, 1, TX); y += 6; P.focus.forEach((f, i) => box([[`${i + 1}．${f.name}`, 28, 1, '#b3341f'], [`現在 ${E.fmt(f)}　目標 ${E.fmtRange(f)}`, 25, 0, TX], ...(f.fix ? [['怎麼改：' + f.fix, 25, 0, TX]] : [])], '#fbe6e1', '#eeb9ae'));
   y += 10; text('做得好的地方', 32, 1, TX); y += 6; if (A.strong.length) box(A.strong.slice(0, 4).map(i => [`${i.name}：${E.fmt(i)}`, 25, 0, TX]), '#e2f3ea', '#a9d6bd'); else text('這次沒有明顯落在參考範圍內的項目。', 25, 0, MU);
   y += 10; text('參考範圍是一般教學常用的標準，不是醫學建議，也不能取代教練。有痛就停，痛超過幾天去看醫生或物理治療師。', 23, 0, MU);

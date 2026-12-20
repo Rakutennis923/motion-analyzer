@@ -139,7 +139,7 @@ async function run() {
   finally { awake(false); if (gen === S.gen) { S.busy = false; $('bStop').hidden = true; $('prog').hidden = true; enable(true); draw(); } }
 }
 function compute(jump) {
-  if (!S.raw.length) return; const r = E.analyze(S.raw, { sport: S.sport, kind: $('kind').value, style: $('style').value, styles: S.styles, hand: $('hand').value, slow: slow(), del: S.del, add: S.add, vw: view.width, vh: view.height }); S.res = r;
+  if (!S.raw.length) return; const r = E.analyze(S.raw, { sport: S.sport, level: $('level').value, kind: $('kind').value, style: $('style').value, styles: S.styles, hand: $('hand').value, slow: slow(), del: S.del, add: S.add, vw: view.width, vh: view.height }); S.res = r;
   if (r.error) { $('out').hidden = $('reps').hidden = true; S.res = null; $('bAdd').hidden = !r.S; return say(r.error + (r.S ? '也可以把影片停在擊球或出手瞬間，按「這一刻補一次動作」。' : ''), true); }
   S.cur = Math.min(S.cur, r.results.length - 1); if (jump) { S.cur = 0; S.rep = r.results[0].reps[0].no; }
   if (!r.reps.some(q => q.no === S.rep)) S.rep = r.reps[0].no;
@@ -154,7 +154,7 @@ const CONF = { high: '高', mid: '中', low: '低' }, ST = { good: '不錯', ok:
 function render(jump) {
   const R = S.res, A = R.results[S.cur]; $('out').hidden = $('reps').hidden = false;
   $('repList').innerHTML = R.reps.map(r => `<button data-rep="${r.no}" aria-pressed="${r.no === S.rep}">${r.no}．${r.cut ? '出鏡' : esc(E.ACTIONS[S.sport + ':' + r.kind] + (r.style ? '・' + E.STYLES[r.style].n + (r.guess ? '？' : '') : ''))}　${(r.tc * slow()).toFixed(1)} 秒</button>`).join('') + '<button id="bDel">刪掉選到的動作</button>'; $('repList').classList.add('seg'); $('bAdd').hidden = false;
-  const cr = rep(); $('repStyleBox').hidden = !(cr && cr.style && !cr.cut); if (cr && cr.style) $('repStyle').value = cr.style; $('rTip').textContent = A.tip + (A.reps.some(q => q.guess) ? '球路是用手的路線推測的，不對請在上面改。高吊球跟上旋的手部路線很像，要自己選。' : ''); $('rTip').hidden = !A.tip;
+  const cr = rep(); $('repStyleBox').hidden = !(cr && cr.style && !cr.cut); if (cr && cr.style) $('repStyle').value = cr.style; $('rTip').textContent = A.tip + (A.reps.some(q => q.guess) ? '球路是用手的路線推測的，不對請在上面改。高吊球跟上旋的手部路線很像，要自己選。' : ''); $('rTip').hidden = !A.tip; const LV = E.LEVELS[$('level').value]; $('rLv').textContent = `以「${LV.n}」程度來看：${LV.note}`;
   $('acts').hidden = R.results.length < 2; $('acts').classList.add('seg'); $('acts').innerHTML = R.results.map((a, i) => `<button data-act="${i}" aria-pressed="${i === S.cur}">${esc(a.name)}（${a.reps.length} 次）</button>`).join('');
   $('rTitle').textContent = `${A.name}：${A.weak.length ? '最該先改「' + A.weak[0].name + '」' : '看得到的項目都在參考範圍內'}`;
   const views = [...new Set(A.reps.map(r => r.view))].join('、'); $('rNote').textContent = `分數代表落在參考範圍內的程度，不是球技分數。用 ${A.used} 次動作的中間值計算${R.cut && A.used === A.reps.length ? `（全部動作裡有 ${R.cut} 次人跑出畫面，沒有列入）` : ''}。拍攝角度：${views}。${A.used < 3 ? '次數少，多拍幾次會更準。' : ''}`;
@@ -214,6 +214,7 @@ function drawChain() {
   $('chTxt').innerHTML = X.rows.map((q, k) => `<div class="cr"><b>${k + 1}．${q.name}</b><span class="w">${q.when}</span><span><span class="tag ${q.st}">${q.tag}</span> ${esc(q.say)}<span class="mut sm" style="display:block">${esc(q.what)}</span></span></div>`).join('') + (X.coarse ? `<p class="mut sm">${X.coarse}</p>` : '');
 }
 function drawPro() {
+  $('proCard').hidden = $('level').value === 'base'; if ($('proCard').hidden) return;   // 基礎級先不看類型
   const Q = MotionProfile(E, S.res, S.res.results[S.cur].action, S.sport), el = $('proBody');
   if (Q.few) return el.innerHTML = `<p style="margin-top:10px">${esc(Q.name)}只有 ${Q.n} 球可以用，至少要 3 球才看得出類型，5 球以上比較準。請拍多一點，或把「分析範圍」改成整支影片。</p>`;
   const C = 240, cy = 205, Rr = 140, at = (i, v) => { const a = (i * 60 - 90) * Math.PI / 180; return [C + Rr * v / 100 * Math.cos(a), cy + Rr * v / 100 * Math.sin(a)]; }, poly = f => Q.ax.map((_, i) => at(i, f(i)).map(q => q.toFixed(1)).join()).join(' ');
@@ -230,10 +231,10 @@ function drawPro() {
 try { $('pro').open = localStorage.getItem('pro') === '1'; } catch (e) { }
 $('pro').ontoggle = () => { try { localStorage.setItem('pro', $('pro').open ? '1' : '0'); } catch (e) { } };
 function renderPlan() {
-  const A = S.res.results[S.cur], P = S.plan = E.plan(A, { age: $('age').value, days: $('days').value, min: $('min').value });
+  const A = S.res.results[S.cur], Q = $('level').value === 'adv' ? MotionProfile(E, S.res, A.action, S.sport) : null, P = S.plan = E.plan(A, { type: Q && !Q.few ? Q.type : null, age: $('age').value, days: $('days').value, min: $('min').value });
   const KIND = { '重點 1': 'key', '重點 2': 'key', 實作: 'play' };
   const block = b => `<li class="${KIND[b.k] || ''}"><div class="bt"><span class="bk">${b.k}</span><span class="mut sm">${b.m} 分鐘</span></div><b class="bn">${esc(b.n)}</b>${b.dose ? `<span class="dose">${b.dose}</span>` : ''}<p>${esc(b.how)}</p>${b.for ? `<p class="mut sm">${b.k === '體能' ? '加強' : '改善'}：${b.for}</p>` : ''}</li>`;
-  $('planBody').innerHTML = `<h3 style="margin-top:8px">${esc(A.name)}：這 4 週只改這幾件事</h3><div class="goals">${P.focus.map((f, i) => `<div><b>${i + 1}．${f.name}</b><span>現在 ${E.fmt(f)}</span><span>目標 ${E.fmtRange(f)}</span></div>`).join('')}</div>`
+  $('planBody').innerHTML = `<h3 style="margin-top:8px">${esc(A.name)}：這 4 週只改這幾件事（${P.level}）</h3><div class="goals">${P.focus.map((f, i) => `<div><b>${i + 1}．${f.name}</b><span>現在 ${E.fmt(f)}</span><span>目標 ${E.fmtRange(f)}</span></div>`).join('')}</div>`
     + `<div class="pick noprint"><div class="seg" id="wkPick" role="group" aria-label="選第幾週">${P.weeks.map((w, i) => `<button data-w="${i}">第 ${i + 1} 週</button>`).join('')}</div><div class="seg" id="dyPick" role="group" aria-label="選第幾次">${P.weeks[0].days.map((d, i) => `<button data-d="${i}">第 ${d.day} 次</button>`).join('')}</div></div>`
     + P.weeks.map((w, i) => `<div class="week" data-w="${i}"><h3>${w.title}</h3><p class="mut">${w.goal}</p>${w.days.map((d, j) => `<div class="day" data-d="${j}"><h3>第 ${d.day} 次 <span class="mut sm">約 ${P.total} 分鐘</span></h3><ol>${d.blocks.map(block).join('')}</ol></div>`).join('')}</div>`).join('')
     + '<div class="row noprint" style="justify-content:space-between;margin-top:12px"><button id="dPrev">◀ 上一次</button><button id="dNext">下一次 ▶</button></div><p style="margin-top:14px"><b>有痛就停，不要硬撐。</b>痛超過幾天，去看醫生或物理治療師。</p>';
@@ -253,7 +254,10 @@ $('planBody').onclick = e => {
 };
 
 /* ---------- 操作 ---------- */
-function kinds() { const k = Object.keys(E.ACTIONS).filter(a => a.startsWith(S.sport + ':')); $('kind').innerHTML = `<option value="auto">自動判斷${S.sport === 'tennis' ? '（不含截擊）' : ''}</option>` + (S.sport === 'tennis' ? '<option value="volley">截擊（自動分正反手）</option>' : '') + k.map(a => `<option value="${a.split(':')[1]}">${E.ACTIONS[a]}</option>`).join(''); }
+// 程度自己選；只有網球有 NTRP
+const LEVEL = () => { try { return localStorage.getItem('level') || 'mid'; } catch (e) { return 'mid'; } };
+function levels() { $('lvName').textContent = S.sport === 'tennis' ? '程度（NTRP）' : '程度'; const v = $('level').value || LEVEL(); $('level').innerHTML = Object.entries(E.LEVELS).map(([k, l]) => `<option value="${k}">${l.n}${S.sport === 'tennis' ? '（' + l.ntrp + '）' : ''}</option>`).join(''); $('level').value = E.LEVELS[v] ? v : 'mid'; }
+function kinds() { levels(); const k = Object.keys(E.ACTIONS).filter(a => a.startsWith(S.sport + ':')); $('kind').innerHTML = `<option value="auto">自動判斷${S.sport === 'tennis' ? '（不含截擊）' : ''}</option>` + (S.sport === 'tennis' ? '<option value="volley">截擊（自動分正反手）</option>' : '') + k.map(a => `<option value="${a.split(':')[1]}">${E.ACTIONS[a]}</option>`).join(''); }
 const styleBox = () => $('styleBox').hidden = S.sport !== 'tennis' || /^(serve|v)/.test($('kind').value);
 $('sport').onclick = e => { const s = e.target.dataset.s; if (!s || S.busy) return; S.sport = s; for (const b of $('sport').children) b.setAttribute('aria-pressed', b === e.target); kinds(); styleBox(); S.del = []; S.add = []; S.styles = []; if (S.raw.length) compute(true); };
 $('file').onchange = e => { const f = e.target.files[0]; if (f) openVideo(f); e.target.value = ''; };
@@ -268,6 +272,7 @@ $('bBack').onclick = () => go(S.video.currentTime - 1 / S.fps); $('bFwd').onclic
 $('bPlay').onclick = () => { const v = S.video; if (S.busy) return; if (!v.paused) return stop(); keyGen++; v.playbackRate = +$('rate').value; if (v.currentTime > v.duration - 0.05) v.currentTime = 0; v.play(); $('bPlay').textContent = '暫停'; const loop = () => { draw(); if (!v.paused && !v.ended) requestAnimationFrame(loop); else $('bPlay').textContent = '播放'; }; loop(); };
 $('rate').onchange = e => { if (S.video) S.video.playbackRate = +e.target.value; };
 $('repList').onclick = e => { if (e.target.id === 'bDel') { const r = rep(); if (S.res.reps.length < 2) return say('只剩一次動作，不能再刪。', true); S.del.push(r.tc); S.add = S.add.filter(t => Math.abs(t - r.tc) > 0.4); return compute(true); } const n = +e.target.dataset.rep; if (!n) return; S.rep = n; const k = S.res.results.findIndex(a => a.reps.some(r => r.no === n)); if (k >= 0) S.cur = k; render(true); };
+$('level').onchange = () => { const v = $('level').value; try { localStorage.setItem('level', v); } catch (e) { } if (v === 'adv') $('pro').open = true; if (S.res && !S.busy) compute(false); };
 $('repStyle').onchange = e => { const r = rep(); if (!r || S.busy) return; const t = r.tc; S.styles = S.styles.filter(x => Math.abs(x.t - t) > 0.3); S.styles.push({ t, s: e.target.value }); compute(false); const q = S.res.reps.find(x => Math.abs(x.tc - t) < 0.1); if (q) { S.rep = q.no; S.cur = Math.max(0, S.res.results.findIndex(a => a.reps.includes(q))); render(true); } };
 $('bAdd').onclick = () => { if (S.busy || !S.raw.length) return; const t = S.video.currentTime / slow(), n = S.res ? S.res.reps.length : 0; S.del = S.del.filter(d => Math.abs(d - t) > 0.4); S.add.push(t); compute(true); const q = S.res && S.res.reps.find(x => Math.abs(x.tc - t) < 0.4); if (q) { S.rep = q.no; S.cur = Math.max(0, S.res.results.findIndex(a => a.reps.includes(q))); render(true); } else { S.add.pop(); if (n) compute(true); say('這一刻前後的畫面不夠，補不上。請停在擊球或出手的瞬間再試。', true); } };
 $('acts').onclick = e => { const i = e.target.dataset.act; if (i === undefined) return; S.cur = +i; S.rep = S.res.results[S.cur].reps[0].no; render(true); };
